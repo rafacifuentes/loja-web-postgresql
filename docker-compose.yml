@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: loja-web-postgres
+    environment:
+      POSTGRES_DB: loja_web
+      POSTGRES_USER: loja_user
+      POSTGRES_PASSWORD: loja_pass
+      TZ: America/Araguaina
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+      - ./database/loja_web.sql:/docker-entrypoint-initdb.d/01-loja_web.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loja_user -d loja_web"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  loja-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: loja-web-app
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/loja_web
+      DB_USER: loja_user
+      DB_PASSWORD: loja_pass
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  dados-postgres:
